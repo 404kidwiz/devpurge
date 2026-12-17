@@ -1,6 +1,10 @@
 """The release version is written in four files; they must agree before a DMG is built."""
 from pathlib import Path
+import plistlib
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +32,45 @@ class VersionTests(unittest.TestCase):
     def test_build_number_is_a_positive_integer(self):
         build = find('scripts/build_mac_app.sh', r'<key>CFBundleVersion</key>\s*<string>([^<]+)</string>')
         self.assertRegex(build, r'^[1-9]\d*$')
+
+    def test_public_downloads_and_update_route_agree(self):
+        html = (ROOT / 'site/index.html').read_text()
+        version = find('bin/devpurge', r'^VERSION="([^"]+)"')
+        releases = 'https://github.com/404kidwiz/devpurge-releases/releases'
+        assets = f'{releases}/download/v{version}'
+        self.assertEqual(re.findall(r'(?:href|value)="([^"]+\.dmg)"', html),
+                         [f'{assets}/DevPurge-{version}.dmg'] * 4)
+        self.assertIn(f'{assets}/SHA256SUMS.txt', html)
+        self.assertIn(f'{releases}/latest', (ROOT / 'site/releases/index.html').read_text())
+        self.assertIn(f'{releases}/latest', (ROOT / 'mac/Sources/DevPurge/DevPurgeApp.swift').read_text())
+        self.assertIn('Apple Silicon', html)
+        self.assertNotIn('python3 -m devpurge', html)
+        self.assertNotIn('No network.', html)
+        self.assertNotRegex(html, r'href="[^"]+/checkout/')
+
+    def test_bundle_gate_rejects_bad_metadata_and_debug_marker(self):
+        with tempfile.TemporaryDirectory() as temp:
+            app = Path(temp) / 'DevPurge.app'
+            contents = app / 'Contents'
+            binary = contents / 'MacOS/DevPurge'
+            binary.parent.mkdir(parents=True)
+            command = [sys.executable, str(ROOT / 'scripts/verify_mac_bundle.py'), str(app), '3.3.2']
+
+            def check():
+                return subprocess.run(command, capture_output=True).returncode
+
+            self.assertNotEqual(check(), 0)
+            info = {'CFBundleExecutable': 'DevPurge', 'CFBundleVersion': '3', 'CFBundleShortVersionString': '3.3.2'}
+            (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
+            self.assertNotEqual(check(), 0)
+            binary.write_bytes(b'fixture only')
+            self.assertEqual(check(), 0)
+            binary.write_bytes(b'\x00DEVPURGE-DEV-\x00' + b'x' * 131072)
+            self.assertNotEqual(check(), 0)
+            binary.write_bytes(b'fixture only')
+            info['CFBundleShortVersionString'] = '3.3.1'
+            (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
+            self.assertNotEqual(check(), 0)
 
 
 if __name__ == '__main__':

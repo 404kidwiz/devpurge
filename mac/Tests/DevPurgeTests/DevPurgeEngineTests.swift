@@ -18,6 +18,8 @@ final class DevPurgeEngineTests: XCTestCase {
 
         XCTAssertNil(AppVersion("invalid-version"))
         XCTAssertNil(AppVersion("1.0.0-beta"))
+        XCTAssertNil(AppVersion("1..0"))
+        XCTAssertNil(AppVersion("-1.0"))
     }
 
     func testTargetModel() {
@@ -63,7 +65,9 @@ final class DevPurgeEngineTests: XCTestCase {
         XCTAssertEqual(npmCache.nativePruneSpec?.label, "Verify & GC (npm cache verify)")
         XCTAssertEqual(npmCache.cliSuggestion, "devpurge --node")
 
-        let pnpmStore = Target(path: "/Users/me/Library/pnpm/store/v10", category: "review", status: .review)
+        var pnpmStore = Target(path: "/Users/me/Library/pnpm/store/v10", category: "oldstores", status: .review)
+        XCTAssertNil(pnpmStore.nativePruneSpec, "An unidentified store must never fall back to active pnpm")
+        pnpmStore.command = ["pnpm", "store", "prune"]
         XCTAssertEqual(pnpmStore.nativePruneSpec?.label, "Prune unreferenced (pnpm store prune)")
         XCTAssertEqual(pnpmStore.cliSuggestion, "devpurge --node")
 
@@ -79,7 +83,7 @@ final class DevPurgeEngineTests: XCTestCase {
 
     func testStaleProjectScannerClassifiesIdleAndActiveProjects() throws {
         let fm = FileManager.default
-        let tempRoot = fm.temporaryDirectory.appendingPathComponent("devpurge-proj-\(UUID().uuidString)")
+        let tempRoot = fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent("devpurge-proj-\(UUID().uuidString)")
         try fm.createDirectory(at: tempRoot, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: tempRoot) }
 
@@ -116,10 +120,9 @@ final class DevPurgeEngineTests: XCTestCase {
     }
 
     func testProcessInspectorDoesNotDeadlockOnLargeStdout() {
-        let inspector = ProcessInspector()
-        inspector.refresh()
-        XCTAssertEqual(inspector.activityError, "", "ps -axo args= should succeed without pipe-buffer deadlock")
-        XCTAssertFalse(inspector.processes.isEmpty)
+        let result = ProcessInspector.runCommand(["/usr/bin/awk", "BEGIN { for (i=0; i<100000; i++) printf \"x\" }"])
+        XCTAssertEqual(result.exitCode, 0)
+        XCTAssertEqual(result.stdout.count, 100_000)
     }
 
     func testConfigDefaultsAndIgnore() throws {

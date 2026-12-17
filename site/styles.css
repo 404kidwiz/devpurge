@@ -1093,6 +1093,9 @@ html[data-palette="ember"] .proof__list strong { color: var(--paper); }
 .download-offer { width: 100%; min-width: 0; }
 .download-terms { max-width: 38ch; margin: 14px 0 0; font-size: 16px; line-height: 1.5; }
 .download-terms span { white-space: nowrap; }
+.download-trust { margin: 4px 0 0; font-size: 15px; line-height: 1.5; }
+.download-trust a, #verify-download a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+#verify-download { scroll-margin-top: 100px; overflow-wrap: anywhere; }
 .download-handoff { display: none; margin-top: 16px; padding: 16px; border: 2px dashed var(--ink); background: var(--card); color: var(--ink); border-radius: 5px; }
 .download-handoff p { margin: 0; font-size: 15px; line-height: 1.45; }
 .download-copy { min-height: 44px; margin-top: 6px; padding: 8px 0; border: 0; border-bottom: 3px solid var(--pink); background: transparent; color: inherit; font: 700 16px/1.4 var(--type); cursor: pointer; text-align: left; }

@@ -256,7 +256,7 @@ public struct ContentView: View {
                             seed: index + 11,
                             onToggle: { viewModel.toggleSelection(for: target) },
                             onIgnoreCategory: { viewModel.ignoreCategory(target.category) },
-                            onNativePrune: { viewModel.runNativeToolPrune(for: target) }
+                            onNativePrune: { viewModel.prepareReview(forPruning: target) }
                         )
                     }
                 }
@@ -422,13 +422,15 @@ public struct ContentView: View {
             }
         }
         .buttonStyle(.plain)
+        .disabled(viewModel.config.rescueMode || viewModel.isCleaning)
+        .help(viewModel.config.rescueMode ? "Trash is required in your settings." : "Keep files recoverable in Trash.")
         .accessibilityAddTraits(viewModel.rescueMode ? .isSelected : [])
     }
 
     private var reviewButton: some View {
         Button("Review selection") { viewModel.prepareReview() }
             .buttonStyle(ZineButtonStyle(kind: .primary, size: 18))
-            .disabled(viewModel.selectedTargetIDs.isEmpty || viewModel.isCleaning)
+            .disabled(viewModel.selectedTargetIDs.isEmpty || viewModel.isCleaning || viewModel.isScanning)
     }
 
     private var footerView: some View {

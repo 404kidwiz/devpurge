@@ -4,20 +4,29 @@
    certificate (Xcode → Settings → Accounts → Manage Certificates).
 2. Store notarization credentials once (use an app-specific password):
    `xcrun notarytool store-credentials devpurge-notary --apple-id YOU@example.com --team-id TEAMID`
-3. Set the public Lemon Squeezy IDs and checkout URL in
-   `mac/Sources/DevPurge/Services/LicenseConfig.swift` (no API key is ever needed).
+3. Keep `checkoutURL` unset and the site purchase controls disabled while sales
+   are closed. Existing activation uses the public store and product identifiers.
+   Assign a new release version and build number before distribution. Keep the
+   currently published installer available for rollback.
 4. Run:
    ```bash
    DEVELOPER_ID_APP="Developer ID Application: Jamal Morris (TEAMID)" \
    NOTARY_PROFILE=devpurge-notary scripts/release_mac.sh
    ```
-5. Test `dist/DevPurge-<version>.dmg` on another account or Mac: open it, scan,
-   activate a Lemon Squeezy test-mode key, clean, deactivate.
-6. Upload the DMG to the Lemon Squeezy product and attach it plus the `.sha256`
-   file to the GitHub Release.
-7. Publish the same DMG and `SHA256SUMS.txt` to the public downloads repo, then
-   update the three download links in `site/index.html`:
+5. The release script checks the bundle version and development marker before
+   signing. It verifies the stapled DMG, then generates and checks the SHA-256
+   manifest. Test the final downloaded DMG on a separate Apple Silicon Mac with
+   Gatekeeper enabled. Use a disposable project for scan, review, Trash and
+   Finder restoration. Compare the restored bytes and confirm unselected files
+   remain unchanged. Never use personal caches for acceptance.
+6. Keep payment acceptance separate. Verify store approval and the authorized
+   checkout, activation and deactivation flow before advertising or opening sales.
+7. Publish the same verified DMG and `dist/SHA256SUMS.txt` to the public downloads
+   repository. Verify the downloaded digest, the legacy `/releases` route and
+   the app’s public release link. Update all four download URLs, checksum link,
+   compatibility, notarization and version-specific guidance in `site/index.html`.
+   Run the version and landing checks against the intended release before going live.
    ```bash
    gh release create v<version> --repo 404kidwiz/devpurge-releases \
-     --title "DevPurge <version>" dist/DevPurge-<version>.dmg SHA256SUMS.txt
+     --title "DevPurge <version>" dist/DevPurge-<version>.dmg dist/SHA256SUMS.txt
    ```

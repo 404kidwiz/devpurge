@@ -1,6 +1,56 @@
 # DevPurge project summary
 
-Updated: 2026-10-31
+Updated 2026-12-17
+
+## Unreleased local readiness fixes
+
+The public installer remains 3.3.2, build 3. These changes are local to the
+HQ worktree based on `19c7cbf`. No artifact has been replaced or published.
+
+- The Mac app starts with Trash enabled and honors enforced rescue mode.
+  A failed system Trash move stops the plan. The results show the original
+  locations and how to restore items while they remain in Trash.
+- Native prunes use the same review, entitlement and success accounting as
+  selection cleanup. Permanent actions require a separate confirmation.
+  Unavailable activity data, unreadable settings, unverified environments
+  and uncertain or newer updater ZIPs block the corresponding cleanup.
+- The update command links to public releases. The site includes a compatibility
+  route for older apps, verification instructions, Apple Silicon requirements
+  and preview-first Bash examples. License sales remain closed. Existing
+  activation and the three-cleanup allowance are unchanged.
+- Release checks validate bundle metadata and reject a development marker
+  before signing. The release script verifies the final image and creates
+  the named checksum and public manifest.
+
+**Local evidence.** Swift debug and release each passed 39 tests with one
+optional snapshot export skipped. Swift 6 typechecking for arm64 macOS 14,
+the isolated release build, the local bundle check, ShellCheck, JS syntax
+checks and 70 Python tests passed. Browser checks used local files, simulated
+clipboard results and desktop/mobile viewports. Python suites that exercise
+Git commits, pushes or leak scanning were excluded.
+
+**Remaining acceptance.** Assign a fresh release version and build. Test the
+signed and notarized download with Gatekeeper on a separate Mac, then use a
+disposable sample to verify Trash and restoration byte for byte. Verify the
+hosted update route and downloaded checksum after publication. Keep checkout
+disabled pending store approval and separate end-to-end license acceptance.
+
+### Changed paths
+
+| Directory | Files |
+| --- | --- |
+| `.` | `PROJECT_SUMMARY.md`, `README.md`, `RELEASE_CHECKLIST.md` |
+| `docs` | `RELEASING.md`, `launch-followups-qa.md` |
+| `mac/Sources/DevPurge` | `DevPurgeApp.swift` |
+| `mac/Sources/DevPurge/Models` | `Config.swift`, `Target.swift` |
+| `mac/Sources/DevPurge/Services` | `AppRegistry.swift`, `LicenseConfig.swift`, `ProcessInspector.swift`, `SafetyExecutor.swift`, `TargetScanner.swift` |
+| `mac/Sources/DevPurge/ViewModels` | `DevPurgeViewModel.swift` |
+| `mac/Sources/DevPurge/Views` | `ContentView.swift`, `LicenseActivationView.swift`, `ResultsView.swift`, `ReviewModalView.swift`, `TargetRowView.swift` |
+| `mac/Tests/DevPurgeTests` | `CleanupSafetyTests.swift`, `DevPurgeEngineTests.swift`, `LicenseManagerTests.swift` |
+| `scripts` | `release_mac.sh`, `test_landing_download.cjs`, `verify_mac_bundle.py` |
+| `site` | `index.html`, `main.js`, `styles.css` |
+| `site/releases` | `index.html` |
+| `tests` | `test_version.py` |
 
 ## Installer release 3.3.2 (2026-10-31)
 

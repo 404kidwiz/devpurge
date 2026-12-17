@@ -49,6 +49,9 @@ final class LicenseManagerTests: XCTestCase {
     }
 
     func testProductionConfigHasNoSecretsAndRefusesUnconfiguredIDs() {
+        XCTAssertNil(LicenseConfig.production.checkoutURL, "Sales remain closed until verified")
+        XCTAssertEqual(LicenseConfig.production.freeCleanups, 3)
+        XCTAssertTrue(LicenseConfig.production.isConfigured, "Existing licenses still work")
         #if !DEBUG
         XCTAssertFalse(LicenseConfig.production.allowDebugKeys)
         #endif

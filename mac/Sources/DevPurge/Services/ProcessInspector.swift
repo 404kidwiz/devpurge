@@ -10,14 +10,37 @@ public final class ProcessInspector: @unchecked Sendable {
 
     private static let spawnLock = NSLock()
 
-    public init() {}
+    typealias InventoryCommand = @Sendable ([String], TimeInterval) -> (stdout: String, exitCode: Int32)
+    private let inventoryCommand: InventoryCommand
+    private let isRunning: @Sendable (String) -> Bool
+
+    public convenience init() {
+        self.init(inventoryCommand: { args, timeout in Self.runCommand(args, timeout: timeout) },
+                  isRunning: { bundle in
+                      NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == bundle }
+                  })
+    }
+
+    init(inventoryCommand: @escaping InventoryCommand, isRunning: @escaping @Sendable (String) -> Bool) {
+        self.inventoryCommand = inventoryCommand
+        self.isRunning = isRunning
+    }
 
     /// Runs an external tool without risking a pipe-buffer deadlock when output exceeds 64 KB
     /// or pipe FD inheritance across concurrent process launches.
     public static func runCommand(_ args: [String], currentDirectoryURL: URL? = nil, timeout: TimeInterval = 15) -> (stdout: String, exitCode: Int32) {
+        let result = runData(args, currentDirectoryURL: currentDirectoryURL, timeout: timeout)
+        guard let output = String(data: result.stdout, encoding: .utf8) else { return ("", -1) }
+        return (output, result.exitCode)
+    }
+
+    /// Return complete output only. Bound memory when inspecting compressed metadata.
+    static func runData(_ args: [String], currentDirectoryURL: URL? = nil, timeout: TimeInterval = 15,
+                        limit: Int = 64 * 1024 * 1024) -> (stdout: Data, exitCode: Int32) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = args
+        process.standardInput = FileHandle.nullDevice
         if let cwd = currentDirectoryURL {
             process.currentDirectoryURL = cwd
         }
@@ -39,6 +62,9 @@ public final class ProcessInspector: @unchecked Sendable {
         ]
         let existingPath = env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
         env["PATH"] = (extraPaths + [existingPath]).joined(separator: ":")
+        if args.first == "/usr/bin/unzip" {
+            for key in ["UNZIP", "UNZIPOPT", "ZIPINFO", "ZIPINFOOPT"] { env[key] = nil }
+        }
         process.environment = env
 
         spawnLock.lock()
@@ -61,16 +87,23 @@ public final class ProcessInspector: @unchecked Sendable {
 
         guard launched else {
             try? readHandle.close()
-            return ("", -1)
+            return (Data(), -1)
         }
 
-        final class DataBox: @unchecked Sendable { var data = Data() }
+        final class DataBox: @unchecked Sendable { var data: Data? }
         let box = DataBox()
         let readGroup = DispatchGroup()
         readGroup.enter()
         DispatchQueue.global(qos: .userInitiated).async {
-            box.data = (try? readHandle.readToEnd()) ?? Data()
-            readGroup.leave()
+            defer { try? readHandle.close(); readGroup.leave() }
+            do {
+                var data = Data()
+                while let chunk = try readHandle.read(upToCount: 65_536), !chunk.isEmpty {
+                    guard chunk.count <= limit - data.count else { return }
+                    data.append(chunk)
+                }
+                box.data = data
+            } catch { return }
         }
 
         let exitGroup = DispatchGroup()
@@ -82,14 +115,12 @@ public final class ProcessInspector: @unchecked Sendable {
 
         if exitGroup.wait(timeout: .now() + timeout) == .timedOut {
             process.terminate()
-            try? readHandle.close()
             _ = exitGroup.wait(timeout: .now() + 1)
-            return ("", -1)
+            return (Data(), -1)
         }
 
-        _ = readGroup.wait(timeout: .now() + timeout)
-        try? readHandle.close()
-        let output = String(data: box.data, encoding: .utf8) ?? ""
+        guard readGroup.wait(timeout: .now() + timeout) == .success,
+              let output = box.data else { return (Data(), -1) }
         return (output, process.terminationStatus)
     }
 
@@ -109,8 +140,9 @@ public final class ProcessInspector: @unchecked Sendable {
         openPathHolders = [:]
         mountedImages = []
 
-        let psResult = Self.runCommand(["ps", "-axo", "args="])
-        if psResult.exitCode != 0 {
+        processes = ""
+        let psResult = inventoryCommand(["/bin/ps", "-axo", "args="], 15)
+        if psResult.exitCode != 0 || psResult.stdout.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             activityError = "process inventory unavailable"
             return
         }
@@ -118,8 +150,12 @@ public final class ProcessInspector: @unchecked Sendable {
 
         // Exclude passive working-directory fds (-d ^cwd) and capture command + path (-F cn)
         // so we can ignore passive NotificationCenter localization reads and identify active holders.
-        let lsofResult = Self.runCommand(["lsof", "-w", "-nP", "-d", "^cwd", "-F", "cn"], timeout: 20)
-        if !lsofResult.stdout.isEmpty {
+        let lsofResult = inventoryCommand(["/usr/sbin/lsof", "-w", "-nP", "-d", "^cwd", "-F", "cn"], 20)
+        guard lsofResult.exitCode == 0, !lsofResult.stdout.isEmpty else {
+            activityError = "open-file inventory unavailable"
+            return
+        }
+        do {
             let lines = lsofResult.stdout.split(separator: "\n")
             var paths = Set<String>()
             var holders: [String: String] = [:]
@@ -140,22 +176,27 @@ public final class ProcessInspector: @unchecked Sendable {
                     }
                 }
             }
+            guard !paths.isEmpty else {
+                activityError = "open-file inventory incomplete"
+                return
+            }
             openPaths = paths
             openPathHolders = holders
         }
 
-        let hdiResult = Self.runCommand(["hdiutil", "info", "-plist"])
-        if hdiResult.exitCode == 0, let data = hdiResult.stdout.data(using: .utf8) {
-            if let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-               let images = plist["images"] as? [[String: Any]] {
-                var mounted = Set<String>()
-                for item in images {
-                    if let imagePath = item["image-path"] as? String, !imagePath.isEmpty {
-                        mounted.insert(imagePath)
-                    }
-                }
-                mountedImages = mounted
+        let hdiResult = inventoryCommand(["/usr/bin/hdiutil", "info", "-plist"], 15)
+        guard hdiResult.exitCode == 0,
+              let plist = try? PropertyListSerialization.propertyList(from: Data(hdiResult.stdout.utf8), format: nil) as? [String: Any],
+              let images = plist["images"] as? [[String: Any]] else {
+            activityError = "mounted-image inventory unavailable"
+            return
+        }
+        for item in images {
+            guard let path = item["image-path"] as? String, !path.isEmpty else {
+                activityError = "mounted-image inventory incomplete"
+                return
             }
+            mountedImages.insert(path)
         }
     }
 
@@ -179,14 +220,11 @@ public final class ProcessInspector: @unchecked Sendable {
             if appPaths.isEmpty {
                 return (.review, "Owning app could not be identified")
             }
-            let isRunningInWorkspace = NSWorkspace.shared.runningApplications.contains { app in
-                app.bundleIdentifier == bundle
-            }
             let isRunningInPs = appPaths.contains { appPath in
                 let target = appPath.hasSuffix("/") ? appPath : appPath + "/"
                 return processes.contains(target)
             }
-            if isRunningInWorkspace || isRunningInPs {
+            if isRunning(bundle) || isRunningInPs {
                 return (.inUse, "Owning app is running")
             }
             if Self.updaterRunning(processes: processes, bundle: bundle, appPaths: appPaths) {

@@ -4,12 +4,11 @@
 
 **Official website: [devpurge.com](https://devpurge.com/)**
 
-**Reclaim gigabytes of developer caches without deleting anything you'll miss.**
+**Find developer caches and review what you can remove.**
 
-Scan first, review every path, and DevPurge skips anything that's running or open.
-It covers uv, npm/pnpm, pip, Cargo, Go, Xcode, Homebrew and stale app-updater
-downloads, and it never touches your home folders, `.git` directories, Keychains
-or Xcode Archives. No network, no telemetry.
+Scan locally, close active tools and review each path before cleanup. DevPurge
+covers uv, npm/pnpm, pip, Cargo, Go, Xcode, Homebrew and stale app-updater
+downloads. Scans have no telemetry. The Mac app uses Lemon Squeezy for licensing.
 
 - **DevPurge CLI + local GUI:** free and open source (MIT).
 - **DevPurge for Mac:** native menu-bar app. Scanning is free and includes 3 free
@@ -19,7 +18,7 @@ or Xcode Archives. No network, no telemetry.
 git clone https://github.com/404kidwiz/devpurge && cd devpurge
 bash bin/devpurge --scan          # read-only inventory
 bash bin/devpurge --dry-run --all # preview
-bash bin/devpurge --all           # clean caches
+bash bin/devpurge --all           # executes cache cleanup without another prompt
 ```
 
 A Bash CLI for targeted developer-cache cleanup on macOS and Linux.
@@ -251,15 +250,28 @@ reported and stop the run. See `src/safety.py` and `tests/test_safety.py`.
 
 ## DevPurge for Mac
 
-The native SwiftUI app (`mac/`) adds a menu-bar companion, streaming scans,
-Quick Look, Trash with Finder "Put Back", and a storage breakdown.
+The native SwiftUI app adds a menu-bar companion, streaming scans, Quick Look,
+optional Trash recovery and a storage breakdown.
 
 - **Free:** unlimited scans and reports, plus 3 cleanups.
 - **$19 one-time (license sales open soon):** unlimited cleanup on up to 2 Macs.
   Will be sold through Lemon Squeezy, the merchant of record, with a 14-day refund window.
-- **Requires macOS 14 or later.**
+- **Current download:** Apple Silicon, macOS 14 or later. Version 3.3.2 is
+  ad-hoc signed and has no Apple notarization. Check the
+  [installer checksum and release notes](docs/releases/3.3.2.md) first.
 - Licensing contacts Lemon Squeezy only to activate, validate (at most daily) or
-  deactivate. It works offline for 14 days, and network errors never revoke a license.
+  deactivate. An activated license works offline for up to 14 days after validation.
+
+**Recovery:** In 3.3.2, select **Move files to Trash** before confirming.
+Native tool buttons can prune immediately. Unchecked Trash and native prunes
+are permanent. To recover a trashed item, use Finder’s **Put Back** if available,
+or move it from Trash to its original directory. Check subfolders named
+`devpurge.*` for older fallback moves. Files still in Trash use disk space.
+
+The unreleased Mac source starts each review with Trash enabled unless you
+explicitly opt out. Enforced rescue mode prevents permanent cleanup.
+Native prunes require review and permanent confirmation. A failed system
+Trash operation stops the plan. These changes have not shipped in 3.3.2.
 
 ## License
 

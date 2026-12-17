@@ -49,15 +49,16 @@ public struct DevPurgeConfig: Codable, Sendable, Equatable {
     }
 
     public static func load(from homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser) -> DevPurgeConfig {
+        (try? read(from: homeDirectory)) ?? DevPurgeConfig()
+    }
+
+    /// Cleanup must distinguish missing settings from unreadable or malformed safety rules.
+    static func read(from homeDirectory: URL) throws -> DevPurgeConfig {
         let configURL = homeDirectory.appendingPathComponent(".devpurge.json")
-        guard FileManager.default.fileExists(atPath: configURL.path) else {
-            return DevPurgeConfig()
-        }
         do {
             let data = try Data(contentsOf: configURL)
-            let decoder = JSONDecoder()
-            return try decoder.decode(DevPurgeConfig.self, from: data)
-        } catch {
+            return try JSONDecoder().decode(DevPurgeConfig.self, from: data)
+        } catch CocoaError.fileReadNoSuchFile {
             return DevPurgeConfig()
         }
     }

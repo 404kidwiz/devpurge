@@ -23,9 +23,19 @@ public final class DevPurgeViewModel: ObservableObject {
     @Published public var selectedTargetIDs: Set<String> = []
     @Published public var filter: FilterOption = .all
     @Published public var searchQuery: String = ""
-    @Published public var rescueMode: Bool = false
+    // The shared rescue_mode flag enforces Trash. Even without that lock, each
+    // native cleanup starts recoverable until the user explicitly opts out.
+    @Published public var rescueMode: Bool = true
 
-    @Published public var isReviewPresented: Bool = false
+    private var reviewPlan: [Target] = []
+    @Published public var isReviewPresented: Bool = false {
+        didSet {
+            if !isReviewPresented {
+                reviewPlan = []
+                rescueMode = true
+            }
+        }
+    }
     @Published public var isLicenseSheetPresented: Bool = false
     @Published public var cleanupResults: [CleanupResult] = []
     /// Stored size of the items the last cleanup handled successfully.
@@ -37,19 +47,21 @@ public final class DevPurgeViewModel: ObservableObject {
     @Published public var lastCleanupKept: [String] = []
     @Published public var scannedAt: Date? = nil
     @Published public var apfsReport: APFSSnapshotReport = APFSSnapshotReport(snapshotCount: 0, snapshotNames: [])
-    @Published public var config: DevPurgeConfig = DevPurgeConfig.load()
+    @Published public var config: DevPurgeConfig
 
-    public let licenseManager = LicenseManager.shared
+    public let licenseManager: LicenseManager
     private let scanner: TargetScanner
     private let executor: SafetyExecutor
 
     public init(
         scanner: TargetScanner = TargetScanner(),
-        executor: SafetyExecutor? = nil
+        executor: SafetyExecutor? = nil,
+        licenseManager: LicenseManager = .shared
     ) {
         self.scanner = scanner
         self.executor = executor ?? SafetyExecutor(scanner: scanner)
-        self.rescueMode = config.rescueMode
+        self.config = DevPurgeConfig.load(from: scanner.homeDirectory)
+        self.licenseManager = licenseManager
 
         let license = licenseManager
         Task { await license.validate() }
@@ -135,7 +147,7 @@ public final class DevPurgeViewModel: ObservableObject {
     }
 
     public func scan(autoSelectEligible: Bool = false) {
-        guard !isScanning else { return }
+        guard !isScanning, !isCleaning, !isReviewPresented else { return }
         isScanning = true
         statusMessage = "Scanning storage locations and measuring sizes..."
         isStatusError = false
@@ -144,7 +156,8 @@ public final class DevPurgeViewModel: ObservableObject {
         targets = []
 
         Task {
-            config = DevPurgeConfig.load()
+            config = DevPurgeConfig.load(from: scanner.homeDirectory)
+            rescueMode = true
             let snapshots = APFSSnapshotInspector.checkLocalSnapshots()
             self.apfsReport = snapshots
 
@@ -222,63 +235,6 @@ public final class DevPurgeViewModel: ObservableObject {
         try? config.save(to: scanner.homeDirectory)
     }
 
-    /// Runs a safe native package-manager/tooling prune (`uv cache prune`, `npm cache verify`, etc.)
-    /// after verifying the location is not actively in use.
-    public func runNativeToolPrune(for target: Target) {
-        guard let spec = target.nativePruneSpec else { return }
-        guard !isScanning && !isCleaning && pruningTargetID == nil else { return }
-
-        pruningTargetID = target.id
-        isStatusError = false
-        statusMessage = "Running \(spec.command.joined(separator: " ")) on \(target.friendlyTitle)..."
-
-        let beforeBytes = target.sizeBytes ?? 0
-        let targetID = target.id
-        let targetPath = target.path
-        let targetTitle = target.friendlyTitle
-        let homeDir = scanner.homeDirectory
-        let procInspector = scanner.processInspector
-
-        Task {
-            let outcome = await Task.detached(priority: .userInitiated) { () -> (exitCode: Int32, reason: String?, afterBytes: Int64?) in
-                procInspector.refresh()
-                if let active = procInspector.active(path: targetPath, bundle: nil) {
-                    return (-2, active.reason, nil)
-                }
-                let res = ProcessInspector.runCommand(spec.command, currentDirectoryURL: homeDir, timeout: 60)
-                let measured = TargetScanner.measure(path: targetPath)
-                return (res.exitCode, nil, measured.sizeBytes)
-            }.value
-
-            self.pruningTargetID = nil
-            self.diskSpace = DiskMonitor.getDiskSpace()
-
-            if outcome.exitCode == -2 {
-                if let idx = self.targets.firstIndex(where: { $0.id == targetID }) {
-                    self.targets[idx].status = .inUse
-                    self.targets[idx].reason = outcome.reason ?? "Open files or a mounted disk image"
-                }
-                self.isStatusError = true
-                self.statusMessage = "Skipped \(targetTitle): \(outcome.reason ?? "in use")."
-                return
-            }
-
-            if outcome.exitCode == 0 {
-                if let idx = self.targets.firstIndex(where: { $0.id == targetID }) {
-                    self.targets[idx].sizeBytes = outcome.afterBytes
-                }
-                let afterBytes = outcome.afterBytes ?? beforeBytes
-                let delta = max(0, beforeBytes - afterBytes)
-                self.statusMessage = delta > 0
-                    ? "Pruned \(targetTitle) — reclaimed \(ByteFormat.string(delta))."
-                    : "Pruned \(targetTitle) — cache verified (\(ByteFormat.string(afterBytes)) retained)."
-            } else {
-                self.isStatusError = true
-                self.statusMessage = "Native prune could not run for \(targetTitle) (exit \(outcome.exitCode))."
-            }
-        }
-    }
-
     public func copyScanReportToClipboard() {
         guard !targets.isEmpty else {
             statusMessage = "Run a scan first to copy a storage report."
@@ -303,7 +259,7 @@ public final class DevPurgeViewModel: ObservableObject {
 
     public func ignoreCategory(_ category: String) {
         do {
-            try config.addIgnore(category: category)
+            try config.addIgnore(category: category, homeDirectory: scanner.homeDirectory)
             for i in 0..<targets.count where targets[i].category == category {
                 targets[i].status = .ignored
                 targets[i].reason = "Ignored by DevPurge configuration"
@@ -334,37 +290,73 @@ public final class DevPurgeViewModel: ObservableObject {
         selectedTargetIDs.removeAll()
     }
 
-    public func prepareReview() {
+    public var reviewTargets: [Target] {
+        isReviewPresented ? reviewPlan : selectedTargets
+    }
+
+    public var reviewIncludesPrune: Bool {
+        reviewTargets.contains { !$0.command.isEmpty || $0.nativePruneSpec != nil }
+    }
+
+    public var canConfirmReview: Bool {
+        guard !reviewPlan.isEmpty, !isCleaning, !isScanning else { return false }
+        if !rescueMode { return !config.rescueMode }
+        return reviewPlan.contains { $0.command.isEmpty && $0.nativePruneSpec == nil }
+    }
+
+    private func authorizeCleanup() -> Bool {
+        guard !isScanning, !isCleaning else { return false }
         guard licenseManager.canClean else {
             statusMessage = TrialGuard.lockedNotice
             isStatusError = true
+            isReviewPresented = false
             isLicenseSheetPresented = true
-            return
+            return false
         }
-        guard !selectedTargetIDs.isEmpty else { return }
+        return true
+    }
+
+    public func prepareReview(forPruning target: Target? = nil) {
+        guard !isReviewPresented, authorizeCleanup() else { return }
+        if let target {
+            guard target.status == .review, target.nativePruneSpec != nil,
+                  targets.contains(target) else { return }
+            reviewPlan = [target]
+        } else {
+            reviewPlan = selectedTargets.filter { $0.status == .eligible }
+        }
+        guard !reviewPlan.isEmpty else { return }
+        if config.rescueMode { rescueMode = true }
         isReviewPresented = true
     }
 
-    public func executeCleanup() {
-        guard licenseManager.canClean else {
-            statusMessage = TrialGuard.lockedNotice
+    public func executeCleanup(permanentConfirmed: Bool = false) {
+        guard isReviewPresented, canConfirmReview, authorizeCleanup(),
+              rescueMode || permanentConfirmed else { return }
+        let toClean = reviewPlan
+        guard toClean.allSatisfy({ targets.contains($0) }) else {
+            isReviewPresented = false
             isStatusError = true
+            statusMessage = "The selection changed. Review it again."
             return
         }
-        guard !isCleaning else { return }
-        let toClean = selectedTargets
-        guard !toClean.isEmpty else { return }
 
-        isCleaning = true
-        isReviewPresented = false
-        statusMessage = "Executing cleanup with pre-flight safety checks..."
-
-        let freeBefore = diskSpace.free
         let usedTrash = rescueMode
-        let kept = targets.filter { !selectedTargetIDs.contains($0.id) }.map(\.friendlyTitle)
+        let ids = Set(toClean.map(\.id))
+        let kept = targets.filter { !ids.contains($0.id) }.map(\.friendlyTitle)
+        let freeBefore = DiskMonitor.getDiskSpace(for: scanner.homeDirectory).free
+        let settings = config
+        let executor = self.executor
+        isCleaning = true
+        if toClean.count == 1 && reviewIncludesPrune { pruningTargetID = toClean[0].id }
+        isReviewPresented = false
+        isStatusError = false
+        statusMessage = "Checking activity and cleanup settings…"
 
         Task {
-            let results = executor.executePlan(targets: toClean, rescue: usedTrash, config: config)
+            let results = await Task.detached(priority: .userInitiated) {
+                executor.executePlan(targets: toClean, rescue: usedTrash, config: settings)
+            }.value
             self.cleanupResults = results
             let okPaths = Set(results.filter(\.isSuccess).map(\.path))
             self.lastCleanupStoredBytes = toClean.filter { okPaths.contains($0.path) }.compactMap(\.sizeBytes).reduce(0, +)
@@ -372,12 +364,14 @@ public final class DevPurgeViewModel: ObservableObject {
             self.lastCleanupKept = kept
             self.targets.removeAll()
             self.selectedTargetIDs.removeAll()
-            self.diskSpace = DiskMonitor.getDiskSpace()
+            self.diskSpace = DiskMonitor.getDiskSpace(for: self.scanner.homeDirectory)
             self.lastCleanupMeasuredBytes = max(0, self.diskSpace.free - freeBefore)
+            self.pruningTargetID = nil
             self.isCleaning = false
 
             let successful = results.filter { $0.isSuccess }.count
             if successful > 0 { self.licenseManager.recordTrialCleanup() }
+            self.isStatusError = successful < results.count
             self.statusMessage = "Cleanup finished. \(successful) of \(results.count) items processed."
         }
     }

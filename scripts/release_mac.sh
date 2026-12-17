@@ -33,10 +33,7 @@ fi
 
 "$SCRIPT_DIR/build_mac_app.sh"
 
-if strings "$APP/Contents/MacOS/DevPurge" | grep -q "DEVPURGE-DEV-"; then
-  echo "Release binary still contains the debug license bypass; aborting." >&2
-  exit 1
-fi
+python3 "$SCRIPT_DIR/verify_mac_bundle.py" "$APP" "$VERSION"
 
 echo "==> Signing app with hardened runtime..."
 codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID_APP" "$APP"
@@ -62,8 +59,14 @@ fi
 
 xcrun stapler staple "$DMG"
 xcrun stapler validate "$DMG"
+hdiutil verify "$DMG"
 spctl --assess --type open --context context:primary-signature -vv "$DMG"
 
-(cd "$DIST" && shasum -a 256 "DevPurge-$VERSION.dmg" > "DevPurge-$VERSION.dmg.sha256")
+(
+  cd "$DIST"
+  shasum -a 256 "DevPurge-$VERSION.dmg" > "DevPurge-$VERSION.dmg.sha256"
+  shasum -a 256 -c "DevPurge-$VERSION.dmg.sha256"
+  cp "DevPurge-$VERSION.dmg.sha256" SHA256SUMS.txt
+)
 echo "==> Ready: $DMG"
 cat "$DMG.sha256"

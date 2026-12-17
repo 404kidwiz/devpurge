@@ -4,10 +4,10 @@ public struct AppVersion: Comparable, Sendable, Equatable {
     public let components: [Int]
 
     public init?(_ string: String) {
-        let parts = string.split(separator: ".")
+        let parts = string.split(separator: ".", omittingEmptySubsequences: false)
         var numbers = [Int]()
         for part in parts {
-            guard let n = Int(part) else { return nil }
+            guard part.allSatisfy({ $0.isASCII && $0.isNumber }), let n = Int(part) else { return nil }
             numbers.append(n)
         }
         guard !numbers.isEmpty else { return nil }
@@ -92,11 +92,13 @@ public final class AppRegistry: @unchecked Sendable {
     }
 
     public func findByAppName(_ name: String) -> (bundle: String, app: InstalledApp)? {
+        var match: (bundle: String, app: InstalledApp)?
         for (bundle, apps) in appsByBundle {
             for app in apps where app.appName.caseInsensitiveCompare(name) == .orderedSame {
-                return (bundle, app)
+                guard match == nil else { return nil }
+                match = (bundle, app)
             }
         }
-        return nil
+        return match
     }
 }

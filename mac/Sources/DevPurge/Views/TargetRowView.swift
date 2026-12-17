@@ -140,7 +140,7 @@ public struct TargetRowView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(isPruning)
-                .help("Run safe native tool prune without deleting active runtimes")
+                .help("Review this permanent action before running it. Native tools cannot use Trash.")
             }
 
             if let cli = target.cliSuggestion {

@@ -286,6 +286,16 @@
     });
   }
 
+  const verification = document.querySelector('#verify-download');
+  const showVerification = () => {
+    if (verification && location.hash === '#verify-download') verification.open = true;
+  };
+  window.addEventListener('hashchange', showVerification);
+  document.querySelector('a[href="#verify-download"]')?.addEventListener('click', () => {
+    if (verification) verification.open = true;
+  });
+  showVerification();
+
   // Interactive CLI Command Builder & Copy Stamp.
   const cliModes = [...document.querySelectorAll('[data-cli-cmd]')];
   const cliOutput = document.querySelector('[data-cli-output]');
@@ -301,20 +311,30 @@
     });
   });
   cliCopy?.addEventListener('click', async () => {
-    const cmd = cliOutput?.textContent || 'python3 -m devpurge --dry-run';
+    const cmd = cliOutput?.textContent;
+    if (!cmd) return;
+    clearTimeout(stampTimer);
+    cliStamp?.classList.remove('is-stamped');
+    cliCopy.textContent = 'Copy';
+    let copied = false;
     try {
       await navigator.clipboard.writeText(cmd);
+      copied = true;
     } catch {
-      const ta = document.createElement('textarea');
-      ta.value = cmd;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch {}
-      ta.remove();
+      const range = document.createRange();
+      range.selectNodeContents(cliOutput);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      try { copied = !!selection && document.execCommand('copy'); } catch {}
+      if (copied) selection?.removeAllRanges();
     }
-    cliStamp?.classList.remove('is-stamped');
+    if (!copied) {
+      if (cliDesc) cliDesc.textContent = 'Automatic copy is unavailable. Copy the selected command manually.';
+      return;
+    }
+    const selected = cliModes.find((btn) => btn.getAttribute('aria-selected') === 'true');
+    if (cliDesc && selected) cliDesc.textContent = selected.dataset.cliNote;
     void cliStamp?.offsetWidth;
     cliStamp?.classList.add('is-stamped');
     if (cliCopy) cliCopy.textContent = 'Copied!';

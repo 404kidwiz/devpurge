@@ -1,6 +1,9 @@
 # DevPurge Launch & Release Checklist
 
-This checklist covers everything required to take **DevPurge** (`DevPurge.app` native macOS utility, open-source Python CLI/local Web GUI, and the `site/` landing page) from local release candidate to production launch.
+**Current release status.** The public [3.3.2 installer](docs/releases/3.3.2.md)
+is for Apple Silicon and has no Apple notarization. Paid checkout remains closed.
+Use [the release procedure](docs/RELEASING.md) for new builds. Older release
+and hosting entries below are historical and do not certify a new candidate.
 
 ---
 
@@ -10,9 +13,9 @@ This checklist covers everything required to take **DevPurge** (`DevPurge.app` n
   - Run `cd mac && swift test` — verify all engine tests, WCAG AA contrast checks across all 4 palettes (`Zine`, `Citrus`, `Blacklight`, `Ember`), and 20 AppKit snapshot renders pass.
   - Verify `TargetScanner.measure(path:)` uses native `FileManager.enumerator` (`totalFileAllocatedSizeKey`) without spawning concurrent `du` processes.
   - Verify `ProcessInspector` uses `NSLock` + `FD_CLOEXEC` and scoped `lsof -w -nP -d ^cwd -F cn` open-file detection (ignoring passive macOS `NotificationCenter`/`usernoted` `.strings` mappings while attributing active open files to their holding process).
-- [x] **Python CLI & Local Web GUI (`devpurge/`)**
-  - Run `python3 -m unittest discover -s tests` and `python3 -m devpurge --dry-run`.
-  - Verify `python3 -m devpurge --gui` launches on `127.0.0.1` with host-header, Origin, and CSRF token validation.
+- [x] **Bash CLI and local Python web GUI**
+  - Run `python3 -m unittest discover -s tests` and `bash bin/devpurge --dry-run --all`.
+  - Verify `bash bin/devpurge --gui` launches on `127.0.0.1` with host-header, Origin, and CSRF token validation.
 - [x] **Landing Page (`site/`)**
   - Verify zero console errors, zero horizontal scroll (`scrollWidth === innerWidth`) at `1440×900`, `768×1024`, and `390×844`.
   - Verify interactive 4-palette theme switcher (`Zine`, `Citrus`, `Blacklight`, `Ember`), interactive sticky-note review board (`Select all safe` / `Clear`), and the interactive **CLI Command Builder** (`Copy` + `COPIED!` stamp).
@@ -26,7 +29,7 @@ This checklist covers everything required to take **DevPurge** (`DevPurge.app` n
   - Product: **DevPurge for Mac** ($19.00 one-time, license keys enabled, activation limit = `2` instances per key, `productID = 1483717`).
   - Checkout URL: `https://404technologies.lemonsqueezy.com/checkout/buy/3c0d0268-398f-489a-854a-cb1ea34f136b`
 - [x] **Lock Store & Product IDs in `LicenseConfig.swift`**
-  - Set `storeID = 510216`, `productID = 1483717`, and `checkoutURL` in [`mac/Sources/DevPurge/Services/LicenseConfig.swift`](mac/Sources/DevPurge/Services/LicenseConfig.swift) and [`site/index.html`](site/index.html).
+  - Keep production IDs configured for activation. Keep `checkoutURL` unset and purchase controls disabled until approval and checkout acceptance.
 - [ ] **Activate Live Store Mode in Lemon Squeezy**
   - Complete the quick identity verification step at `https://app.lemonsqueezy.com/settings/general/identity` when ready to accept live customer payments (Test Mode works immediately).
 
@@ -67,7 +70,7 @@ Currently, `scripts/build_mac_app.sh` uses ad-hoc code signing (`codesign --forc
 
 - [x] **GitHub Release (`v3.3.1`)**
   - Tagged `v3.3.1` and uploaded `DevPurge-3.3.1.dmg` + `SHA256SUMS.txt` at `https://github.com/404kidwiz/devpurge/releases/tag/v3.3.1`.
-  - Updated the **"Get for Mac"** and **"Download for Mac"** CTA links in `site/index.html` to point directly to the Lemon Squeezy checkout and `v3.3.1` DMG download.
+  - Superseded by the free 3.3.2 download. The current site has no active checkout.
 - [ ] **PyPI Package (`pipx install devpurge` / `uvx devpurge`)**
   - Build and verify wheel + sdist:
     ```bash

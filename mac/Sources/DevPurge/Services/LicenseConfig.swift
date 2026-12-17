@@ -45,7 +45,7 @@ public struct LicenseConfig: Sendable, Equatable {
         return LicenseConfig(
             storeID: 510216,
             productID: 1483717,
-            checkoutURL: URL(string: "https://404technologies.lemonsqueezy.com/checkout/buy/3c0d0268-398f-489a-854a-cb1ea34f136b"),
+            checkoutURL: nil, // Keep activation available while new sales are closed.
             allowDebugKeys: debugKeys
         )
     }()

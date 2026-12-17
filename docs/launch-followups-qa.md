@@ -65,7 +65,9 @@ node scripts/test_landing_download.cjs
 
 `SITE_URL` and `QA_OUTPUT` override the URL and artifact directory. Defaults are
 loopback port 8766 and a fresh temporary directory. The script writes captures
-and JSON results. Run against an isolated test browser; it tests clipboard writes.
+and JSON results. Clipboard success and failure are simulated by default.
+Only set `TEST_SYSTEM_CLIPBOARD=1` in a disposable browser session where
+overwriting the system clipboard is intended.
 
 ## Remaining acceptance and concrete blockers
 

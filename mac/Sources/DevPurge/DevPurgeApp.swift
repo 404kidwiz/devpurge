@@ -75,7 +75,7 @@ struct DevPurgeApp: App {
 
             CommandGroup(after: .appInfo) {
                 Button("Check for Updates...") {
-                    if let url = URL(string: "https://devpurge.com/releases") {
+                    if let url = URL(string: "https://github.com/404kidwiz/devpurge-releases/releases/latest") {
                         NSWorkspace.shared.open(url)
                     }
                 }

@@ -4,6 +4,19 @@ import SwiftUI
 public struct ReviewModalView: View {
     @ObservedObject var viewModel: DevPurgeViewModel
     @Environment(\.dismiss) private var dismiss
+    @State private var confirmPermanent = false
+
+    private var recoveryNote: String {
+        if !viewModel.rescueMode {
+            return "Permanent cleanup bypasses Trash. You cannot undo deleted files or native prunes."
+        }
+        if viewModel.reviewIncludesPrune {
+            return viewModel.config.rescueMode
+                ? "Your settings require Trash. Native prunes will be skipped."
+                : "Native prunes are skipped in Trash mode. Turn off Trash only if you intend permanent cleanup."
+        }
+        return "Files stay in Trash until emptied. If macOS can’t trash an item, cleanup stops."
+    }
 
     private var totalNote: (bg: Color, fg: Color) {
         // Ensure the receipt total highlight contrasts clearly with the primary CTA button in dark palettes.
@@ -24,7 +37,7 @@ public struct ReviewModalView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach(viewModel.selectedTargets) { target in
+                    ForEach(viewModel.reviewTargets) { target in
                         HStack(alignment: .firstTextBaseline) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(target.friendlyTitle)
@@ -33,8 +46,13 @@ public struct ReviewModalView: View {
                                 Text(target.path)
                                     .font(Theme.bodyFont(size: 11))
                                     .foregroundColor(Theme.muted)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
+                                if let command = target.nativePruneSpec?.command ?? (target.command.isEmpty ? nil : target.command) {
+                                    Text(command.joined(separator: " "))
+                                        .font(Theme.bodyFont(size: 12))
+                                        .foregroundColor(Theme.danger)
+                                }
                             }
                             Spacer()
                             Text(target.formattedSize)
@@ -52,7 +70,7 @@ public struct ReviewModalView: View {
                 .foregroundColor(Theme.ink.opacity(0.6))
                 .frame(height: 1)
 
-            Text("Total: \(ByteFormat.string(viewModel.totalSelectedBytes))")
+            Text("Stored: \(ByteFormat.string(viewModel.reviewTargets.compactMap(\.sizeBytes).reduce(0, +)))")
                 .font(Theme.headingFont(size: 30))
                 .monospacedDigit()
                 .foregroundColor(totalNote.fg)
@@ -70,11 +88,10 @@ public struct ReviewModalView: View {
                 }
             }
             .buttonStyle(.plain)
+            .disabled(viewModel.config.rescueMode)
             .accessibilityAddTraits(viewModel.rescueMode ? .isSelected : [])
 
-            Text(viewModel.rescueMode
-                 ? "Files go to the macOS Trash. You can put them back. Space is freed when you empty the Trash."
-                 : "Files are removed permanently. Native package stores are pruned.")
+            Text(recoveryNote)
                 .font(Theme.bodyFont(size: 12))
                 .foregroundColor(viewModel.rescueMode ? Theme.muted : Theme.danger)
                 .fixedSize(horizontal: false, vertical: true)
@@ -89,11 +106,23 @@ public struct ReviewModalView: View {
                 Button("Go back") { dismiss() }
                     .buttonStyle(ZineButtonStyle(kind: .secondary, size: 17))
                     .keyboardShortcut(.cancelAction)
-                Button("Confirm cleanup") {
-                    viewModel.executeCleanup()
-                    dismiss()
+                Button(viewModel.rescueMode ? "Move to Trash" : "Review permanent cleanup") {
+                    if viewModel.rescueMode {
+                        viewModel.executeCleanup()
+                    } else {
+                        confirmPermanent = true
+                    }
                 }
                 .buttonStyle(ZineButtonStyle(kind: .primary, size: 17))
+                .disabled(!viewModel.canConfirmReview)
+                .alert("Permanently clean these items?", isPresented: $confirmPermanent) {
+                    Button("Cancel", role: .cancel) {}
+                    Button("Clean permanently", role: .destructive) {
+                        viewModel.executeCleanup(permanentConfirmed: true)
+                    }
+                } message: {
+                    Text("This affects the \(viewModel.reviewTargets.count) reviewed locations. Deleted data will bypass Trash and cannot be put back.")
+                }
             }
             .padding(.top, 4)
         }

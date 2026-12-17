@@ -149,17 +149,16 @@ public struct LicenseActivationView: View {
                     }
 
                     HStack(alignment: .center) {
-                        Button(action: {
-                            if let url = licenseManager.config.checkoutURL {
-                                NSWorkspace.shared.open(url)
-                            }
-                        }) {
-                            Text("Need a license? Get one ($19) ↗")
+                        if let url = licenseManager.config.checkoutURL {
+                            Link("Get a license ($19) ↗", destination: url)
                                 .font(Theme.bodyFont(size: 13))
                                 .foregroundColor(Theme.accent)
-                                .underline()
+                        } else {
+                            Text("License sales coming soon. Scans stay free.")
+                                .font(Theme.bodyFont(size: 13))
+                                .foregroundColor(Theme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        .buttonStyle(.plain)
 
                         Spacer()
 

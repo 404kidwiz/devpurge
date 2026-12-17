@@ -137,17 +137,17 @@ public struct Target: Identifiable, Codable, Sendable, Equatable {
         return displayName
     }
 
-    /// Safe, non-destructive native tooling prune command that preserves active runtimes/environments.
+    /// A native prune is irreversible. Only offer commands for recognized review targets.
     public var nativePruneSpec: (label: String, command: [String])? {
+        if category == "oldstores", command == ["pnpm", "store", "prune"] {
+            return ("Prune unreferenced (pnpm store prune)", command)
+        }
+        guard category == "review" else { return nil }
         if path.hasSuffix("/.cache/uv") {
             return ("Prune unused (uv cache prune)", ["uv", "cache", "prune"])
         }
         if path.hasSuffix("/.npm/_cacache") {
             return ("Verify & GC (npm cache verify)", ["npm", "cache", "verify"])
-        }
-        if path.contains("/pnpm/store/") {
-            let cmd = command.isEmpty ? ["pnpm", "store", "prune"] : command
-            return ("Prune unreferenced (pnpm store prune)", cmd)
         }
         if path.hasSuffix("/CoreSimulator/Devices") {
             return ("Prune unavailable (simctl delete unavailable)", ["xcrun", "simctl", "delete", "unavailable"])

@@ -19,17 +19,18 @@ public struct ResultsView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(okCount > 0 ? "Space back." : "Nothing cleaned.")
+                    Text(okCount == 0 ? "Nothing cleaned." : (viewModel.lastCleanupUsedTrash ? "Moved to Trash." : "Cleanup complete."))
                         .font(Theme.headingFont(size: 40))
                         .foregroundColor(Theme.notes[0].fg)
                     Text(headline)
                         .font(Theme.headingFont(size: 46))
                         .monospacedDigit()
                         .foregroundColor(Theme.current.isDark ? Theme.notes[0].fg : Theme.accent)
-                    if viewModel.lastCleanupUsedTrash {
-                        Text("Empty the Trash to free the space.")
+                    if viewModel.lastCleanupUsedTrash && okCount > 0 {
+                        Text("To restore, open Trash in Finder and choose Put Back if available, or drag the item to its original folder below. Space is freed when Trash is emptied.")
                             .font(Theme.bodyFont(size: 13))
                             .foregroundColor(Theme.notes[0].fg.opacity(0.85))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 Spacer()
@@ -56,8 +57,8 @@ public struct ResultsView: View {
                         Text(res.path)
                             .font(Theme.bodyFont(size: 13))
                             .foregroundColor(Theme.ink)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Text(res.status)
                             .font(Theme.bodyFont(size: 13))

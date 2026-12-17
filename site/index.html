@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DevPurge — Clean out the junk drawer</title>
-<meta name="description" content="Reclaim gigabytes of developer caches on your Mac. Scan first, review every path, nothing leaves your Mac.">
+<meta name="description" content="Scan developer caches locally on Apple Silicon Macs. Review each path, choose what to clean, and keep files in Trash until you’re sure.">
 <script>document.documentElement.classList.add('js')</script>
 <meta name="theme-color" content="#F6EFE0">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://devpurge.com/">
 <meta property="og:title" content="DevPurge — Clean out the junk drawer">
-<meta property="og:description" content="Reclaim gigabytes of developer caches on your Mac. Scan first, review every path, nothing leaves your Mac.">
+<meta property="og:description" content="Scan developer caches locally on Apple Silicon Macs. Review each path, choose what to clean, and keep files in Trash until you’re sure.">
 <meta property="og:image" content="https://devpurge.com/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://devpurge.com/assets/og.jpg">
@@ -100,11 +100,12 @@
         <span class="chip torn chip--pink" data-reveal style="--d:360ms;--r:-1.5deg"><b class="inked">drawer.</b></span>
       </span>
     </h1>
-    <p class="tagline torn" data-reveal style="--d:480ms;--r:-.6deg"><span>Scan first. Review every path. Nothing leaves your Mac.</span></p>
+    <p class="tagline torn" data-reveal style="--d:480ms;--r:-.6deg"><span>Scan locally. Review each path. Choose what goes.</span></p>
     <div class="cta-row" data-reveal style="--d:560ms;--r:0deg">
       <div class="download-offer">
-        <a class="btn btn--pink btn--lg" data-mac-download href="https://github.com/404kidwiz/devpurge-releases/releases/download/v3.3.2/DevPurge-3.3.2.dmg" aria-describedby="download-terms">Download for Mac</a>
-        <p id="download-terms" class="download-terms"><span>macOS 14+</span> · <span>Unlimited scans</span> · <span>3 free cleanups</span></p>
+        <a class="btn btn--pink btn--lg" data-mac-download href="https://github.com/404kidwiz/devpurge-releases/releases/download/v3.3.2/DevPurge-3.3.2.dmg" aria-describedby="download-terms download-trust">Download for Mac</a>
+        <p id="download-terms" class="download-terms"><span>Apple Silicon</span> · <span>macOS 14+</span><br><span>Unlimited scans</span> · <span>3 free cleanups</span></p>
+        <p class="download-trust" id="download-trust">Not yet notarized. <a href="#verify-download">Verify the download</a></p>
         <div class="download-handoff">
           <p>On your phone? Save the link for your Mac.</p>
           <button type="button" class="download-copy" data-download-copy hidden>Copy download link <span aria-hidden="true">↗</span></button>
@@ -116,10 +117,7 @@
           <noscript><p>Touch and hold “Download for Mac” to copy its link.</p></noscript>
         </div>
       </div>
-      <!-- LICENSE-SOON-BEGIN: delete this block and uncomment the link below once the Lemon Squeezy store is live -->
       <button type="button" class="btn btn--ghost" disabled aria-disabled="true">License · coming soon</button>
-      <!-- LICENSE-SOON-END -->
-      <!-- LICENSE-LIVE <a class="btn btn--ghost" href="https://404technologies.lemonsqueezy.com/checkout/buy/3c0d0268-398f-489a-854a-cb1ea34f136b">Buy license · $19</a> -->
     </div>
     <p class="never" data-reveal style="--d:620ms;--r:0deg"><span class="never__lead">Never touches</span> <a href="#safe">home folders · <code>.git</code> · Keychains · Xcode Archives</a></p>
 
@@ -127,7 +125,7 @@
       <svg class="arrow arrow--hero" viewBox="0 0 220 140" aria-hidden="true"><path class="draw" d="M10 130C40 70 110 40 205 30" fill="none" stroke="var(--blue)" stroke-width="6" stroke-linecap="round"/><path class="draw" d="M175 12l32 18-26 26" fill="none" stroke="var(--blue)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div class="sticker torn-bg" data-reveal style="--d:600ms;--r:-8deg">
         <span class="dashes dashes--pink dashes--l" aria-hidden="true"><i></i><i></i><i></i></span>
-        <strong><span class="sr-only">34.6 GB freed, sample scan</span><span aria-hidden="true"><span data-count="34.6">34.6</span> GB<br>freed*</span></strong>
+        <strong><span class="sr-only">34.6 GB eligible, sample scan</span><span aria-hidden="true"><span data-count="34.6">34.6</span> GB<br>found*</span></strong>
         <small aria-hidden="true">*sample scan</small>
         <span class="dashes dashes--pink" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>
@@ -139,10 +137,10 @@
 <!-- 1b · PROOF -->
 <section class="proof" aria-label="DevPurge facts">
   <ul class="proof__list">
-    <li data-reveal style="--d:0ms;--r:-2deg"><strong>12</strong> cache modules</li>
-    <li data-reveal style="--d:70ms;--r:1.5deg"><strong>136</strong> automated tests</li>
-    <li data-reveal style="--d:140ms;--r:-1deg"><strong>0</strong> network calls to scan</li>
-    <li data-reveal style="--d:210ms;--r:2deg">Trash with <strong>Put Back</strong></li>
+    <li data-reveal style="--d:0ms;--r:-2deg"><strong>12</strong> CLI modules</li>
+    <li data-reveal style="--d:70ms;--r:1.5deg"><strong>3</strong> free cleanups</li>
+    <li data-reveal style="--d:140ms;--r:-1deg"><strong>Local</strong> scans</li>
+    <li data-reveal style="--d:210ms;--r:2deg">Optional <strong>Trash</strong></li>
     <li data-reveal style="--d:280ms;--r:-1.5deg">macOS <strong>14+</strong></li>
   </ul>
 </section>
@@ -154,9 +152,9 @@
   <h2 id="demo-title" class="demo__title" data-reveal style="--r:-1.5deg"><span class="inked">See the real app</span></h2>
   <div class="demo__body" data-demo>
     <div class="demo__steps" role="tablist" aria-label="DevPurge walkthrough" aria-orientation="vertical">
-      <button type="button" class="demo__step" role="tab" id="demo-tab-1" aria-controls="demo-panel" aria-selected="true" data-step="1"><em>1</em> Scan<small>Every cache, sized. Nothing changes yet.</small><i class="demo__bar" aria-hidden="true"></i></button>
+      <button type="button" class="demo__step" role="tab" id="demo-tab-1" aria-controls="demo-panel" aria-selected="true" data-step="1"><em>1</em> Scan<small>See supported caches and sizes.</small><i class="demo__bar" aria-hidden="true"></i></button>
       <button type="button" class="demo__step" role="tab" id="demo-tab-2" aria-controls="demo-panel" aria-selected="false" tabindex="-1" data-step="2"><em>2</em> Review<small>One final check, path by path.</small><i class="demo__bar" aria-hidden="true"></i></button>
-      <button type="button" class="demo__step" role="tab" id="demo-tab-3" aria-controls="demo-panel" aria-selected="false" tabindex="-1" data-step="3"><em>3</em> Done<small>Moved to Trash. Put Back still works.</small><i class="demo__bar" aria-hidden="true"></i></button>
+      <button type="button" class="demo__step" role="tab" id="demo-tab-3" aria-controls="demo-panel" aria-selected="false" tabindex="-1" data-step="3"><em>3</em> Done<small>Check each result before emptying Trash.</small><i class="demo__bar" aria-hidden="true"></i></button>
     </div>
     <figure class="demo__window" id="demo-panel" role="tabpanel" tabindex="0" aria-labelledby="demo-tab-1" data-step="1" data-reveal style="--r:.6deg">
       <span class="tape tape--yellow" style="--r:-5deg;top:-16px;right:8%;width:150px"></span>
@@ -174,8 +172,8 @@
     <ol>
       <li><strong>Scan.</strong> DevPurge lists supported caches and their sizes. Scanning does not remove files.</li>
       <li><strong>Review.</strong> Select the items you want to clean, then check every path in the review sheet. Leave anything you are unsure about unselected.</li>
-      <li><strong>Trash.</strong> Keep “Move files to Trash” selected and confirm. Check the result for each item; anything skipped stays where it was.</li>
-      <li><strong>Put Back.</strong> Open Trash in Finder, select the item, then choose File → Put Back to restore it to its original location. This applies to items still in Trash, not permanently deleted files.</li>
+      <li><strong>Trash.</strong> Make sure “Move files to Trash” is selected before you confirm. With it off, files are deleted permanently. Native tool prunes cannot be undone.</li>
+      <li><strong>Put Back.</strong> Open Trash in Finder and choose File → Put Back if available. Otherwise, drag the item back to its original folder. In version 3.3.2, check for a folder named <code>devpurge.*</code> in Trash if you can’t find the item.</li>
     </ol>
     <p>Files in Trash still use storage until Trash is emptied. Keep them there until you know you no longer need them.</p>
   </details>
@@ -320,18 +318,21 @@
       <span class="tape tape--yellow" style="--r:-40deg;bottom:20px;right:-34px;width:120px"></span>
     </li>
   </ul>
-  <p class="safe__foot torn" data-reveal><span>No network. No telemetry.</span></p>
+  <p class="safe__foot torn" data-reveal><span>Local scans. No telemetry.</span></p>
 </section>
 
 <!-- 4b · FAQ -->
 <section class="faq" id="faq" aria-labelledby="faq-title">
   <h2 id="faq-title" class="faq__title" data-reveal style="--r:-1deg"><span class="inked">Quick answers</span></h2>
   <div class="faq__grid">
-    <details class="qa qa--yellow" data-reveal style="--d:0ms;--r:-1deg"><summary>Does it delete things I need?</summary><p>Only the paths you tick. Scanning is read-only, and anything running or open is skipped. Home folders, <code>.git</code> directories, Keychains and Xcode Archives are never touched.</p></details>
-    <details class="qa qa--pink" data-reveal style="--d:80ms;--r:1deg"><summary>Does it phone home?</summary><p>No telemetry. The app only contacts Lemon Squeezy to activate, validate (at most daily) or deactivate a license, and it works offline for 14 days.</p></details>
-    <details class="qa qa--paper" data-reveal style="--d:160ms;--r:-.6deg"><summary>What do I get for free?</summary><p>Unlimited scans and reports plus your first 3 cleanups. The CLI and local GUI are open source (MIT) and free.</p></details>
-    <details class="qa qa--blue" data-reveal style="--d:240ms;--r:1.2deg"><summary>Refunds and requirements?</summary><p>The $19 one-time license (up to 2 Macs, 14-day refund through Lemon Squeezy) isn't on sale yet. The free download works today. Needs macOS 14 or later.</p></details>
-    <details class="qa qa--pink" data-reveal style="--d:320ms;--r:-.8deg"><summary>macOS won't open it?</summary><p>DevPurge isn't notarized by Apple yet, so the first launch is blocked. Open it once and dismiss the warning, then go to System Settings → Privacy &amp; Security and click <b>Open Anyway</b>. Every <a href="https://github.com/404kidwiz/devpurge-releases/releases/latest">download</a> has a SHA-256 checksum to verify it.</p></details>
+    <details class="qa qa--yellow" data-reveal style="--d:0ms;--r:-1deg"><summary>Does it delete things I need?</summary><p>Scanning is read-only. Close active tools and double-check every selected path, especially project folders and pending updates. Leave uncertain items unchecked. In 3.3.2, native prune buttons can run immediately and bypass Trash.</p></details>
+    <details class="qa qa--pink" data-reveal style="--d:80ms;--r:1deg"><summary>Does it phone home?</summary><p>Scans run locally without telemetry. The Mac app contacts Lemon Squeezy to activate, validate or deactivate a license. An activated license works offline for up to 14 days after validation.</p></details>
+    <details class="qa qa--paper" data-reveal style="--d:160ms;--r:-.6deg"><summary>What do I get for free?</summary><p>The Mac download includes unlimited scans and reports plus 3 free cleanups. Scanning stays free afterward. The open-source CLI and local web GUI are free under the MIT license.</p></details>
+    <details class="qa qa--blue" data-reveal style="--d:240ms;--r:1.2deg"><summary>Refunds and requirements?</summary><p>The $19 one-time license (up to 2 Macs, 14-day refund through Lemon Squeezy) isn't on sale yet. The current download requires Apple Silicon and macOS 14 or later. Sales are closed even if version 3.3.2 shows a purchase link.</p></details>
+    <details class="qa qa--pink" id="verify-download" data-reveal style="--d:320ms;--r:-.8deg"><summary>How do I verify the download?</summary>
+      <p>Version 3.3.2 is ad-hoc signed and has no Apple notarization. macOS may block it. Download the <a href="https://github.com/404kidwiz/devpurge-releases/releases/download/v3.3.2/SHA256SUMS.txt">SHA-256 checksum</a> alongside the DMG. In that folder, run <code>shasum -a 256 -c SHA256SUMS.txt</code>. Stop if the result does not say <code>DevPurge-3.3.2.dmg: OK</code>.</p>
+      <p>The checksum checks file integrity. It cannot verify the developer’s identity. Only if you trust the source and the checksum matches, try opening the app, then use System Settings → Privacy &amp; Security → Open Anyway. <a href="https://github.com/404kidwiz/devpurge-releases/releases/latest">Release notes and downloads</a></p>
+    </details>
   </div>
 </section>
 
@@ -362,12 +363,9 @@
         <p class="receipt__fine">License sales open soon. 14-day refund via Lemon Squeezy.</p>
         <div class="barcode" data-barcode aria-hidden="true"></div>
       </div></div>
-      <a class="btn-sticker torn-bg" href="https://github.com/404kidwiz/devpurge-releases/releases/download/v3.3.2/DevPurge-3.3.2.dmg" aria-label="Download free: DevPurge 3.3.2 for macOS"><span class="inked">Download free</span></a>
+      <a class="btn-sticker torn-bg" href="https://github.com/404kidwiz/devpurge-releases/releases/download/v3.3.2/DevPurge-3.3.2.dmg" aria-label="Download free: DevPurge 3.3.2 for Apple Silicon, macOS 14+"><span class="inked">Download free</span></a>
       <p class="get__buy">
-        <!-- LICENSE-SOON-BEGIN: replace everything in this paragraph with the LICENSE-LIVE line once the store is live -->
-        <button type="button" class="btn btn--ghost" disabled aria-disabled="true">License · coming soon</button><span>$19 one-time. Free download works today.</span>
-        <!-- LICENSE-SOON-END -->
-        <!-- LICENSE-LIVE <a class="btn btn--ghost" href="https://404technologies.lemonsqueezy.com/checkout/buy/3c0d0268-398f-489a-854a-cb1ea34f136b">Buy license · $19</a><span>after your 3 free cleanups</span> -->
+        <button type="button" class="btn btn--ghost" disabled aria-disabled="true">License · coming soon</button><span>$19 one-time. Free download for Apple Silicon, macOS 14+.</span>
       </p>
     </div>
     <div class="cli-col">
@@ -382,17 +380,17 @@
           <span class="cli-card__stamp" data-cli-stamp aria-live="polite">COPIED!</span>
         </div>
         <div class="cli-modes" role="tablist" aria-label="CLI command presets">
-          <button type="button" class="cli-mode" role="tab" aria-selected="true" data-cli-cmd="python3 -m devpurge --dry-run" data-cli-note="Read-only scan across all 12 developer cache modules. Nothing is modified.">Scan only</button>
-          <button type="button" class="cli-mode" role="tab" aria-selected="false" data-cli-cmd="python3 -m devpurge --all" data-cli-note="Runs every module with interactive confirmation before any cleanup.">All modules</button>
-          <button type="button" class="cli-mode" role="tab" aria-selected="false" data-cli-cmd="python3 -m devpurge --node --uv" data-cli-note="Targets npm/pnpm/Yarn caches, stale node_modules, and uv Python environments.">Node + uv</button>
-          <button type="button" class="cli-mode" role="tab" aria-selected="false" data-cli-cmd="python3 -m devpurge --mac" data-cli-note="Clears Xcode DerivedData, Simulator caches, CocoaPods, and SwiftPM caches.">Xcode + Mac</button>
-          <button type="button" class="cli-mode" role="tab" aria-selected="false" data-cli-cmd="python3 -m devpurge --gui" data-cli-note="Starts the local localhost web dashboard on 127.0.0.1 with zero external calls.">Local GUI</button>
+          <button type="button" class="cli-mode" role="tab" aria-selected="true" data-cli-cmd="bash bin/devpurge --scan" data-cli-note="From the repo folder, list supported caches, sizes and eligibility without cleaning.">Scan only</button>
+          <button type="button" class="cli-mode" role="tab" aria-selected="false" data-cli-cmd="bash bin/devpurge --dry-run --all" data-cli-note="Preview uv, Node, language, Mac and system caches. Removing --dry-run runs cleanup without another prompt.">Preview all</button>
+          <button type="button" class="cli-mode" role="tab" aria-selected="false" data-cli-cmd="bash bin/devpurge --dry-run --node --uv" data-cli-note="Preview npm, pnpm, node-gyp and uv cache cleanup.">Node + uv</button>
+          <button type="button" class="cli-mode" role="tab" aria-selected="false" data-cli-cmd="bash bin/devpurge --dry-run --mac" data-cli-note="Preview Xcode DerivedData, Simulator caches and supported browser caches.">Xcode + Mac</button>
+          <button type="button" class="cli-mode" role="tab" aria-selected="false" data-cli-cmd="bash bin/devpurge --gui" data-cli-note="Open the local dashboard at 127.0.0.1. Review paths and choose Trash before cleaning.">Local GUI</button>
         </div>
         <div class="cli-box">
-          <code class="cli-box__code" data-cli-output>python3 -m devpurge --dry-run</code>
+          <code class="cli-box__code" data-cli-output>bash bin/devpurge --scan</code>
           <button type="button" class="cli-box__copy" data-cli-copy aria-label="Copy CLI command">Copy</button>
         </div>
-        <p class="cli-card__note" data-cli-desc>Read-only scan across all 12 developer cache modules. Nothing is modified.</p>
+        <p class="cli-card__note" data-cli-desc aria-live="polite">From the repo folder, list supported caches, sizes and eligibility without cleaning.</p>
       </div>
     </div>
   </div>

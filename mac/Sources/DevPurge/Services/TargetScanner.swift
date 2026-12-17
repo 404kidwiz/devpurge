@@ -97,6 +97,33 @@ public final class TargetScanner: @unchecked Sendable {
         return targets
     }
 
+    /// Inspect exactly one top-level app plist without unpacking the archive to disk.
+    private func verifyArchive(_ archive: URL, bundle: String) throws {
+        let invalid = NSError(domain: "DevPurge", code: 8, userInfo: [
+            NSLocalizedDescriptionKey: "Cannot verify updater archive owner and version"
+        ])
+        guard isAllowedPath(archive), !archive.path.contains(where: { "*?[]\\".contains($0) }),
+              try archive.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { throw invalid }
+        let listing = ProcessInspector.runData(["/usr/bin/unzip", "-Z1", archive.path], limit: 4 * 1024 * 1024)
+        guard listing.exitCode == 0, let names = String(data: listing.stdout, encoding: .utf8) else { throw invalid }
+        let entries = names.split(separator: "\n").filter {
+            $0.hasSuffix(".app/Contents/Info.plist") && $0.filter({ $0 == "/" }).count <= 3
+        }
+        guard entries.count == 1, let entry = entries.first,
+              !entry.hasPrefix("-"), !entry.contains(where: { "*?[]\\".contains($0) }),
+              entry.split(separator: "/", omittingEmptySubsequences: false).allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." })
+        else { throw invalid }
+        let data = ProcessInspector.runData(["/usr/bin/unzip", "-p", archive.path, String(entry)], limit: 1024 * 1024)
+        guard data.exitCode == 0,
+              let plist = try? PropertyListSerialization.propertyList(from: data.stdout, format: nil) as? [String: Any],
+              plist["CFBundleIdentifier"] as? String == bundle,
+              let version = plist["CFBundleShortVersionString"] as? String,
+              let candidate = AppVersion(version) else { throw invalid }
+        guard candidate <= (try appRegistry.installedVersion(for: bundle)) else {
+            throw NSError(domain: "DevPurge", code: 4, userInfo: [NSLocalizedDescriptionKey: "Newer update is pending; retain it"])
+        }
+    }
+
     public func collectInstallerTargets() -> [Target] {
         var targets = [Target]()
         let fm = FileManager.default
@@ -138,7 +165,7 @@ public final class TargetScanner: @unchecked Sendable {
                         throw NSError(domain: "DevPurge", code: 4, userInfo: [NSLocalizedDescriptionKey: "Newer update is pending; retain it"])
                     }
                     let attrs = try fm.attributesOfItem(atPath: dir.path)
-                    if let mtime = attrs[.modificationDate] as? Date, Date().timeIntervalSince(mtime) < 86400 {
+                    guard let mtime = attrs[.modificationDate] as? Date, Date().timeIntervalSince(mtime) >= 86400 else {
                         throw NSError(domain: "DevPurge", code: 5, userInfo: [NSLocalizedDescriptionKey: "Installer is less than one day old; retain it"])
                     }
                     classify(target: &target, bundle: bundle)
@@ -170,9 +197,10 @@ public final class TargetScanner: @unchecked Sendable {
                         throw NSError(domain: "DevPurge", code: 6, userInfo: [NSLocalizedDescriptionKey: "Installed app could not be uniquely identified"])
                     }
                     let attrs = try fm.attributesOfItem(atPath: archive.path)
-                    if let mtime = attrs[.modificationDate] as? Date, Date().timeIntervalSince(mtime) < 86400 {
+                    guard let mtime = attrs[.modificationDate] as? Date, Date().timeIntervalSince(mtime) >= 86400 else {
                         throw NSError(domain: "DevPurge", code: 7, userInfo: [NSLocalizedDescriptionKey: "Archive is less than one day old; retain it"])
                     }
+                    try verifyArchive(archive, bundle: candidate.bundle)
                     classify(target: &target, bundle: candidate.bundle)
                 } catch {
                     target.status = .review
@@ -234,6 +262,10 @@ public final class TargetScanner: @unchecked Sendable {
                     target.reason = "Active pnpm store could not be verified"
                 } else if resolved == activeStorePath {
                     target.reason = "Active pnpm store; use --node"
+                    if isAllowedPath(vDir), !processInspector.isPackageManagerRunning,
+                       processInspector.active(path: vDir.path, bundle: nil) == nil {
+                        target.command = ["pnpm", "store", "prune"]
+                    }
                 } else if managers[resolved] == nil {
                     target.reason = "No installed pnpm version verified for this store; never delete it directly"
                 } else if processInspector.isPackageManagerRunning {
@@ -241,10 +273,8 @@ public final class TargetScanner: @unchecked Sendable {
                     target.reason = "A package manager is running"
                 } else {
                     classify(target: &target)
-                    if let cmd = managers[resolved] {
+                    if target.status == .eligible, let cmd = managers[resolved] {
                         target.command = cmd
-                    }
-                    if target.status == .eligible {
                         target.reason = "Native pnpm prune only; savings are unknown"
                     }
                 }
@@ -292,7 +322,7 @@ public final class TargetScanner: @unchecked Sendable {
         guard !config.projectScanRoots.isEmpty else { return [] }
         let fm = FileManager.default
         let idleDays = max(1, config.staleProjectDays)
-        let staleSeconds = TimeInterval(idleDays * 86400)
+        let staleSeconds = TimeInterval(idleDays) * 86400
         var targets = [Target]()
         var seenPaths = Set<String>()
 
@@ -315,11 +345,7 @@ public final class TargetScanner: @unchecked Sendable {
                 }
 
                 let isNodeModules = (name == "node_modules" && fm.fileExists(atPath: dirURL.appendingPathComponent("package.json").path))
-                let isPythonVenv = ((name == ".venv" || name == "venv") && (
-                    fm.fileExists(atPath: child.appendingPathComponent("pyvenv.cfg").path) ||
-                    fm.fileExists(atPath: dirURL.appendingPathComponent("pyproject.toml").path) ||
-                    fm.fileExists(atPath: dirURL.appendingPathComponent("requirements.txt").path)
-                ))
+                let isPythonVenv = name == ".venv" || name == "venv"
                 let isCargoTarget = (name == "target" && fm.fileExists(atPath: dirURL.appendingPathComponent("Cargo.toml").path))
 
                 if isNodeModules || isPythonVenv || isCargoTarget {
@@ -331,12 +357,19 @@ public final class TargetScanner: @unchecked Sendable {
                     seenPaths.insert(stdPath)
 
                     var target = Target(path: stdPath, category: "projects")
-                    if let activity = processInspector.active(path: stdPath, bundle: nil) {
+                    if isPythonVenv && !hasEnvironmentMarker(in: child) {
+                        target.reason = "Cannot verify pyvenv.cfg. Review this folder manually."
+                    } else if let activity = processInspector.active(path: stdPath, bundle: nil) {
                         target.status = activity.status
                         target.reason = activity.reason
                     } else {
                         let parentVals = try? dirURL.resourceValues(forKeys: [.contentModificationDateKey])
-                        let mtime = max(vals.contentModificationDate ?? .distantPast, parentVals?.contentModificationDate ?? .distantPast)
+                        guard let modified = vals.contentModificationDate, let projectModified = parentVals?.contentModificationDate else {
+                            target.reason = "Project age could not be verified"
+                            targets.append(target)
+                            continue
+                        }
+                        let mtime = max(modified, projectModified)
                         let ageSeconds = Date().timeIntervalSince(mtime)
                         if ageSeconds >= staleSeconds {
                             let daysOld = Int(ageSeconds / 86400)
@@ -362,11 +395,21 @@ public final class TargetScanner: @unchecked Sendable {
         for rootPath in config.projectScanRoots {
             let rootURL = URL(fileURLWithPath: rootPath).standardizedFileURL
             var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: rootURL.path, isDirectory: &isDir), isDir.boolValue else { continue }
+            guard fm.fileExists(atPath: rootURL.path, isDirectory: &isDir), isDir.boolValue,
+                  rootURL.resolvingSymlinksInPath().path == rootURL.path else { continue }
             walkDirectory(rootURL, depth: 0)
         }
 
         return targets
+    }
+
+    private func hasEnvironmentMarker(in directory: URL) -> Bool {
+        let file = directory.appendingPathComponent("pyvenv.cfg")
+        guard let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
+              values.isRegularFile == true, values.isSymbolicLink == false,
+              let size = values.fileSize, (1...65_536).contains(size),
+              let contents = try? String(contentsOf: file, encoding: .utf8) else { return false }
+        return contents.range(of: #"(?m)^home[ \t]*=[ \t]*\S+"#, options: .regularExpression) != nil
     }
 
     public static func measure(path: String) -> (sizeBytes: Int64?, sizeError: String) {
