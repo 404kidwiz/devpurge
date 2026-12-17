@@ -123,6 +123,48 @@ final class CleanupSafetyTests: XCTestCase {
         XCTAssertEqual(engine.collectProjectTargets(config: config).first?.status, .review)
     }
 
+    func testSystemTrashRoundTrip() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["DEVPURGE_TEST_SYSTEM_TRASH"] == "1",
+                          "Opt in to moving a single disposable fixture to macOS Trash.")
+        // Capture the exact destination returned by macOS. Never list Trash or guess a filename.
+        final class SystemTrash: CleanupOperations, @unchecked Sendable {
+            let source: URL
+            private let lock = NSLock()
+            private var destination: URL?
+            var trashed: URL? { lock.withLock { destination } }
+
+            init(_ source: URL) { self.source = source }
+
+            func trash(_ url: URL) throws {
+                guard url.path == source.path else { throw CocoaError(.fileWriteNoPermission) }
+                var result: NSURL?
+                try FileManager.default.trashItem(at: url, resultingItemURL: &result)
+                lock.withLock { destination = result as URL? }
+            }
+
+            func run(_ command: [String], in directory: URL) -> (stdout: String, exitCode: Int32) {
+                XCTFail("A Trash move must not run a native prune")
+                return ("", 1)
+            }
+        }
+        let (config, target) = try staleEnvironment()
+        let source = home.appendingPathComponent("project/venv")
+        let neighbor = home.appendingPathComponent("project/requirements.txt")
+        let marker = source.appendingPathComponent("pyvenv.cfg")
+        let original = try Data(contentsOf: marker)
+        let untouched = try Data(contentsOf: neighbor)
+        let op = SystemTrash(source)
+        let result = SafetyExecutor(scanner: scanner(), operations: op)
+            .executeItem(target: target, rescue: true, config: config)
+        XCTAssertTrue(result.success, result.status)
+        let trashed = try XCTUnwrap(op.trashed)
+        XCTAssertFalse(fm.fileExists(atPath: source.path))
+        // A move refuses to replace an intervening file at the original path.
+        try fm.moveItem(at: trashed, to: source)
+        XCTAssertEqual(try Data(contentsOf: marker), original)
+        XCTAssertEqual(try Data(contentsOf: neighbor), untouched)
+    }
+
     func testTrashFailureNeverFallsBackOrContinues() throws {
         let (config, target) = try staleEnvironment()
         let executor = SafetyExecutor(scanner: scanner(), operations: FixtureOperations())

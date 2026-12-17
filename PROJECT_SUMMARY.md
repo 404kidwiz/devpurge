@@ -2,10 +2,11 @@
 
 Updated 2026-12-17
 
-## Unreleased local readiness fixes
+## DevPurge 3.3.3 release candidate
 
-The public installer remains 3.3.2, build 3. These changes are local to the
-HQ worktree based on `19c7cbf`. No artifact has been replaced or published.
+The public installer remains 3.3.2, build 3. Its download matches the public
+checksum. Use this version only for scans and reports. The next build is
+3.3.3, build 4. No replacement installer has been published.
 
 - The Mac app starts with Trash enabled and honors enforced rescue mode.
   A failed system Trash move stops the plan. The results show the original
@@ -22,14 +23,19 @@ HQ worktree based on `19c7cbf`. No artifact has been replaced or published.
   before signing. The release script verifies the final image and creates
   the named checksum and public manifest.
 
-**Local evidence.** Swift debug and release each passed 39 tests with one
-optional snapshot export skipped. Swift 6 typechecking for arm64 macOS 14,
+**Local evidence.** With `DEVPURGE_TEST_SYSTEM_TRASH=1`, Swift debug and
+release each ran 41 tests with one optional skip and zero failures. The
+opt-in test sent a disposable project to the macOS Trash and restored it
+programmatically. The selected bytes and untouched sibling matched. A
+read-only mount of the ad hoc image verified the bundle version, build,
+local signature, executable and Applications shortcut. Gatekeeper rejected
+the build, as expected for this local signature. Swift 6 typechecking for arm64 macOS 14,
 the isolated release build, the local bundle check, ShellCheck, JS syntax
 checks and 70 Python tests passed. Browser checks used local files, simulated
 clipboard results and desktop/mobile viewports. Python suites that exercise
 Git commits, pushes or leak scanning were excluded.
 
-**Remaining acceptance.** Assign a fresh release version and build. Test the
+**Remaining acceptance.** Configure Developer ID and notarization. Test the
 signed and notarized download with Gatekeeper on a separate Mac, then use a
 disposable sample to verify Trash and restoration byte for byte. Verify the
 hosted update route and downloaded checksum after publication. Keep checkout

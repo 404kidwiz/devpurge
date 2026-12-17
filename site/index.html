@@ -66,7 +66,7 @@
         </button>
       </div>
     </div>
-    <a class="btn btn--pink btn--sm" href="https://github.com/404kidwiz/devpurge-releases/releases/download/v3.3.2/DevPurge-3.3.2.dmg" aria-label="Download for Mac">Download<span class="nav-free">for Mac</span></a>
+    <a class="btn btn--pink btn--sm" href="https://github.com/404kidwiz/devpurge-releases/releases/download/v3.3.2/DevPurge-3.3.2.dmg" aria-label="Download for Mac" aria-describedby="download-safety">Download<span class="nav-free">for Mac</span></a>
   </nav>
 </header>
 
@@ -103,8 +103,9 @@
     <p class="tagline torn" data-reveal style="--d:480ms;--r:-.6deg"><span>Scan locally. Review each path. Choose what goes.</span></p>
     <div class="cta-row" data-reveal style="--d:560ms;--r:0deg">
       <div class="download-offer">
-        <a class="btn btn--pink btn--lg" data-mac-download href="https://github.com/404kidwiz/devpurge-releases/releases/download/v3.3.2/DevPurge-3.3.2.dmg" aria-describedby="download-terms download-trust">Download for Mac</a>
-        <p id="download-terms" class="download-terms"><span>Apple Silicon</span> · <span>macOS 14+</span><br><span>Unlimited scans</span> · <span>3 free cleanups</span></p>
+        <a class="btn btn--pink btn--lg" data-mac-download href="https://github.com/404kidwiz/devpurge-releases/releases/download/v3.3.2/DevPurge-3.3.2.dmg" aria-describedby="download-safety download-terms download-trust">Download for Mac</a>
+        <p id="download-terms" class="download-terms"><span>Apple Silicon</span> · <span>macOS 14+</span><br><span>Unlimited scans</span> · <span>Free reports</span></p>
+        <p id="download-safety" class="download-terms"><strong>Use 3.3.2 for scans only.</strong> Avoid Cleanup and Prune. Files can be deleted permanently, even with Trash selected.</p>
         <p class="download-trust" id="download-trust">Not yet notarized. <a href="#verify-download">Verify the download</a></p>
         <div class="download-handoff">
           <p>On your phone? Save the link for your Mac.</p>
@@ -138,9 +139,9 @@
 <section class="proof" aria-label="DevPurge facts">
   <ul class="proof__list">
     <li data-reveal style="--d:0ms;--r:-2deg"><strong>12</strong> CLI modules</li>
-    <li data-reveal style="--d:70ms;--r:1.5deg"><strong>3</strong> free cleanups</li>
+    <li data-reveal style="--d:70ms;--r:1.5deg"><strong>Free</strong> reports</li>
     <li data-reveal style="--d:140ms;--r:-1deg"><strong>Local</strong> scans</li>
-    <li data-reveal style="--d:210ms;--r:2deg">Optional <strong>Trash</strong></li>
+    <li data-reveal style="--d:210ms;--r:2deg"><strong>Apple</strong> Silicon</li>
     <li data-reveal style="--d:280ms;--r:-1.5deg">macOS <strong>14+</strong></li>
   </ul>
 </section>
@@ -171,8 +172,8 @@
     <summary>Read the walkthrough — including Put Back</summary>
     <ol>
       <li><strong>Scan.</strong> DevPurge lists supported caches and their sizes. Scanning does not remove files.</li>
-      <li><strong>Review.</strong> Select the items you want to clean, then check every path in the review sheet. Leave anything you are unsure about unselected.</li>
-      <li><strong>Trash.</strong> Make sure “Move files to Trash” is selected before you confirm. With it off, files are deleted permanently. Native tool prunes cannot be undone.</li>
+      <li><strong>Review.</strong> Use the report to inspect paths and sizes. In 3.3.2, stop after the scan.</li>
+      <li><strong>Trash.</strong> Avoid Cleanup and Prune in this version. A failed Trash move can lead to permanent deletion. Native tool prunes bypass Trash.</li>
       <li><strong>Put Back.</strong> Open Trash in Finder and choose File → Put Back if available. Otherwise, drag the item back to its original folder. In version 3.3.2, check for a folder named <code>devpurge.*</code> in Trash if you can’t find the item.</li>
     </ol>
     <p>Files in Trash still use storage until Trash is emptied. Keep them there until you know you no longer need them.</p>
@@ -325,9 +326,9 @@
 <section class="faq" id="faq" aria-labelledby="faq-title">
   <h2 id="faq-title" class="faq__title" data-reveal style="--r:-1deg"><span class="inked">Quick answers</span></h2>
   <div class="faq__grid">
-    <details class="qa qa--yellow" data-reveal style="--d:0ms;--r:-1deg"><summary>Does it delete things I need?</summary><p>Scanning is read-only. Close active tools and double-check every selected path, especially project folders and pending updates. Leave uncertain items unchecked. In 3.3.2, native prune buttons can run immediately and bypass Trash.</p></details>
+    <details class="qa qa--yellow" data-reveal style="--d:0ms;--r:-1deg"><summary>Does it delete things I need?</summary><p>Scanning is read-only. Use the current Mac download for scans and reports only. In 3.3.2, native prune buttons can run immediately and bypass Trash.</p></details>
     <details class="qa qa--pink" data-reveal style="--d:80ms;--r:1deg"><summary>Does it phone home?</summary><p>Scans run locally without telemetry. The Mac app contacts Lemon Squeezy to activate, validate or deactivate a license. An activated license works offline for up to 14 days after validation.</p></details>
-    <details class="qa qa--paper" data-reveal style="--d:160ms;--r:-.6deg"><summary>What do I get for free?</summary><p>The Mac download includes unlimited scans and reports plus 3 free cleanups. Scanning stays free afterward. The open-source CLI and local web GUI are free under the MIT license.</p></details>
+    <details class="qa qa--paper" data-reveal style="--d:160ms;--r:-.6deg"><summary>What do I get for free?</summary><p>Scans and reports are free. The three cleanup credits can wait until the safety update. The open-source CLI and local web GUI are free under the MIT license.</p></details>
     <details class="qa qa--blue" data-reveal style="--d:240ms;--r:1.2deg"><summary>Refunds and requirements?</summary><p>The $19 one-time license (up to 2 Macs, 14-day refund through Lemon Squeezy) isn't on sale yet. The current download requires Apple Silicon and macOS 14 or later. Sales are closed even if version 3.3.2 shows a purchase link.</p></details>
     <details class="qa qa--pink" id="verify-download" data-reveal style="--d:320ms;--r:-.8deg"><summary>How do I verify the download?</summary>
       <p>Version 3.3.2 is ad-hoc signed and has no Apple notarization. macOS may block it. Download the <a href="https://github.com/404kidwiz/devpurge-releases/releases/download/v3.3.2/SHA256SUMS.txt">SHA-256 checksum</a> alongside the DMG. In that folder, run <code>shasum -a 256 -c SHA256SUMS.txt</code>. Stop if the result does not say <code>DevPurge-3.3.2.dmg: OK</code>.</p>
@@ -363,9 +364,9 @@
         <p class="receipt__fine">License sales open soon. 14-day refund via Lemon Squeezy.</p>
         <div class="barcode" data-barcode aria-hidden="true"></div>
       </div></div>
-      <a class="btn-sticker torn-bg" href="https://github.com/404kidwiz/devpurge-releases/releases/download/v3.3.2/DevPurge-3.3.2.dmg" aria-label="Download free: DevPurge 3.3.2 for Apple Silicon, macOS 14+"><span class="inked">Download free</span></a>
+      <a class="btn-sticker torn-bg" href="https://github.com/404kidwiz/devpurge-releases/releases/download/v3.3.2/DevPurge-3.3.2.dmg" aria-label="Download free: DevPurge 3.3.2 for Apple Silicon, macOS 14+" aria-describedby="download-safety"><span class="inked">Download free</span></a>
       <p class="get__buy">
-        <button type="button" class="btn btn--ghost" disabled aria-disabled="true">License · coming soon</button><span>$19 one-time. Free download for Apple Silicon, macOS 14+.</span>
+        <button type="button" class="btn btn--ghost" disabled aria-disabled="true">License · coming soon</button><span>Use 3.3.2 for scans only. Avoid Cleanup and Prune.</span>
       </p>
     </div>
     <div class="cli-col">

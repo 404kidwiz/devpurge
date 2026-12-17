@@ -21,7 +21,9 @@ fs.mkdirSync(output, {recursive:true});
     const expected = await page.$eval('[data-mac-download]', e => e.href);
     assert.equal(await page.$eval('[data-mac-download]',e=>e.textContent),'Download for Mac');
     assert.deepEqual(await page.$$eval('#download-terms span',els=>els.map(e=>e.textContent)),
-      ['Apple Silicon','macOS 14+','Unlimited scans','3 free cleanups']);
+      ['Apple Silicon','macOS 14+','Unlimited scans','Free reports']);
+    assert.match(await page.$eval('#download-safety',e=>e.innerText),/scans only.*Avoid Cleanup and Prune.*permanently/s);
+    assert.deepEqual(await page.$$eval('a[href$=".dmg"]',links=>links.map(a=>a.getAttribute('aria-describedby')?.split(' ').includes('download-safety'))),[true,true,true]);
     await page.click('#download-trust a');
     assert.equal(await page.$eval('#verify-download',e=>e.open),true);
     assert.equal(await page.$eval('#verify-download a',e=>e.href),new URL('SHA256SUMS.txt',expected).href);
